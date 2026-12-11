@@ -37,6 +37,7 @@
 :- reexport(library(compound_expand)).
 :- reexport(library(i18n/i18n_op)).
 :- use_module(library(i18n/i18n_support)).
+:- use_module(library(i18n/i18n_rt)).
 :- init_expansors.
 
 :- multifile
@@ -73,20 +74,6 @@ translate_term_meta(_, Term1, M:Term) :-
     translate_term_meta(M, Term2, Term).
 translate_term_meta(M, Term1, Term) :-
     translate_term(M, Term1, Term).
-
-gtabling(Elem, Goal) :-
-    ( \+ Elem->
-      ( Goal,
-        compile_aux_clauses(Elem),
-        fail
-      ; true
-      )
-    ; true
-    ).
-
-tabulate_i18n_records(M) :-
-    gtabling(i18n_support:i18n_record(M, L, I, S),
-             current_i18n_record(M, L, I, S)).
 
 translate_term(Term1, Term) :-
     '$current_source_module'(M),

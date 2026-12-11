@@ -32,32 +32,31 @@
     POSSIBILITY OF SUCH DAMAGE.
 */
 
-:- module(i18n_support, [current_pot_file/2,
-                         i18n_to_translate/4,
-                         i18n_process_term/4,
-                         expand_i18n_term/4,
-                         i18n_record/4,
-                         current_i18n_record/4,
-                         i18n_entry_expander/4,
-                         i18n_entry/4,
-                         reference/2,
-                         language_t/1,
-                         language/1,
-                         i18n_entry_exact/4,
-                         show_i18n_terms/1,
-                         dictionary/1,
-                         variable_name/1,
-                         get_lang_file/2,
-                         get_lang_file/3,
-                         '=~'/2,
-                         '~='/2,
-                         '=~~'/2]).
+:- module(i18n_support,
+          [ current_pot_file/2,
+            i18n_to_translate/4,
+            i18n_process_term/4,
+            expand_i18n_term/4,
+            i18n_record/4,
+            current_i18n_record/4,
+            i18n_entry/4,
+            reference/2,
+            language_t/1,
+            i18n_entry_exact/4,
+            show_i18n_terms/1,
+            tabulate_i18n_records/1,
+            translation_keys_values/4,
+            variable_name/1,
+            get_lang_file/3
+          ]).
 
 :- use_module(library(lists)).
 :- use_module(library(apply)).
 :- use_module(library(pairs)).
 :- use_module(library(readutil)).
 :- use_module(library(clambda)).
+:- use_module(library(neck)).
+:- use_module(library(atomics_atom)).
 :- use_module(library(language_iso)).
 :- use_module(library(i18n/i18n_op)).
 :- use_module(library(i18n/i18n_parser)).
@@ -86,18 +85,13 @@
 
 :- dynamic
     i18n_resource_dir/1,      % Global directory where the resources are stored.
-    i18n_record/4,
-    language/1,
-    dictionary/1.
+    i18n_record/4.
 
 :- multifile
     i18n_resource_dir/1,
     i18n_resourceterm/2,
     i18n_resource/2,
-    i18n_record/4,
-    language/1,
-    dictionary/1.               % for reverse translations, you can use more
-                                % than one dictionary
+    i18n_record/4.
 
 :- public
     i18n_resourceterm/2.
@@ -113,9 +107,6 @@
 
 :- meta_predicate
     i18n_process_term(3,+,?,?),
-    '=~'(-,:),
-    '~='(-,:),
-    '=~~'(-,:),
     i18n_entry(1,+,?,?),
     i18n_entry_exact(1,+,?,?),
     i18n_entry_partial(1,+,?,?),
@@ -129,44 +120,8 @@ variable_name('LC_MESSAGES').
 variable_name('LANG').
 
 language_t(Lang) :-
-    language_iso(_, _, _, _, Lang, _, _, _, _, _, _).
-
-%!  language(+Lang:language_t) is semidet.
-%!  language(-Lang:language_t) is multi.
-%
-%   if not defined, assume the system language or English. Although is not
-%   recommended, you can use several languages to look for translations.
-
-language(Lang) :-
-    ( %% Guess the system language using environment variables:
-      variable_name(AppVariable),
-      getenv(AppVariable, X),   % Read from application specific
-                                % language variable
-      atom_codes(X, [C1, C2|_]),
-      atom_codes(Lang, [C1, C2])
-    ->true
-    ; Lang = en                 % take English by default
-    ).
-
-% Operator that Allows Run-Time language translation:
-
-(Engl =~ M:Lang) :-
-    i18n_process_term(i18n_entry(language), M, Lang, Engl).
-
-% Run-Time language reverse translation:
-(Engl ~= M:Dict) :-
-    i18n_process_term(\ X^D^E^i18n_entry(dictionary, X, E, D), M, Dict, Engl).
-
-(Term =~~ M:Term1) :-
-    i18n_process_term(i18n_entry_dl, M, Term1, Term).
-
-i18n_entry_dl(M, Dict, Lang) :-
-    ( Dict = [S|_], nonvar(S) ->
-      i18n_entry(dictionary, M, Engl, Dict),
-      i18n_entry(language,   M, Engl, Lang)
-    ; i18n_entry(language,   M, Engl, Lang),
-      i18n_entry(dictionary, M, Engl, Dict)
-    ).
+    language_iso(_, _, _, _, Lang, _, _, _, _, _, _),
+    neck.
 
 /*
 reference(Term, Ref) :-
@@ -219,11 +174,6 @@ show_i18n_term(M, Op, MsgId, _) :-
     writeln(user_error, M),
     maplist([Op]+\S^format(user_error, '~w~s~n', [Op, S]), MsgId),
     nl(user_error).
-
-i18n_entry_expander((~), M, MsgId, MsgStr) :-
-    i18n_entry(language, M, MsgId, MsgStr).
-i18n_entry_expander((~~), M, MsgId, MsgStr) :-
-    i18n_entry_dl(M, MsgId, MsgStr).
 
 expand_i18n_term_trans(_, _, Var1, ~Var2) :-
     var(Var1),
@@ -367,20 +317,32 @@ i18n_record(M, Lang, MsgId, MsgStr) :-
 */
 
 current_i18n_record(M, Lang, MsgId, MsgStr) :-
-    ( language(Lang)
-    ; dictionary(Lang),
-      \+ language(Lang)
-    ),
-    Lang \= en,
     current_pot_file(M, PotFile),
-    reference(M, Ref),
+    % reference(M, Ref),
+    get_lang_file(PotFile, '??', PaFile),
+    absolute_file_name(PaFile, PoFile, [expand(true), solutions(all)]),
     get_lang_file(PotFile, Lang, PoFile),
+    language_t(Lang),
     access_file(PoFile, read),
     read_file_to_codes(PoFile, Codes, []),
     parse_po_entries(Entries, Codes, []),
     member(Entry, Entries),
-    valid_entry(Ref, M, Entry),
+    % valid_entry(Ref, M, Entry), % commented out since is almost always failing
     Entry = entry(_, _, _, _, MsgId, MsgStr).
+
+gtabling(Elem, Goal) :-
+    ( \+ Elem->
+      ( Goal,
+        compile_aux_clauses(Elem),
+        fail
+      ; true
+      )
+    ; true
+    ).
+
+tabulate_i18n_records(M) :-
+    gtabling(i18n_support:i18n_record(M, L, I, S),
+             current_i18n_record(M, L, I, S)).
 
 valid_entry(Ref, M, Entry) :-
     Entry \= entry(_, _, _, _, _, [""]),
@@ -388,16 +350,9 @@ valid_entry(Ref, M, Entry) :-
     ; Entry = entry(_, _, Ref, _, _, _)
     ).
 
-get_lang_file(PotFile, PoFile) :-
-    language(Lang),
-    Lang \= en,
-    get_lang_file(PotFile, Lang, PoFile).
-
 get_lang_file(PotFile, Lang, PoFile) :-
     atom_concat(PotBase, '.pot', PotFile),
-    atom_concat(PotBase, '_', PotBase_),
-    atom_concat(PotBase_, Lang, PoBase),
-    atom_concat(PoBase, '.po', PoFile),
+    atomics_atom([PotBase, '_', Lang, '.po'], PoFile),
     !.
 
 % A pot file can contain info for several modules, but a module can

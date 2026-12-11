@@ -39,7 +39,7 @@
 :- use_module(library(i18n/i18n_support)).
 :- init_expansors.
 
-:- retractall(i18n_support:language(_)).          % overriding language
+:- retractall(i18n_rt:language(_)).               % overriding language
 :- retractall(i18n_support:i18n_resource_dir(_)). % overriding resource dir
 
 i18n_support:i18n_resource_dir(Dir) :-
@@ -47,7 +47,7 @@ i18n_support:i18n_resource_dir(Dir) :-
     module_property(M, file(F)),
     directory_file_path(Dir, _, F).
 
-i18n_support:language(es).      % Spanish
+i18n_rt:language(es).      % Spanish
 
 i18n_test(t1) :-
     A = ~(hello),
