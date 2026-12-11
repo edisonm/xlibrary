@@ -54,6 +54,7 @@
 :- use_module(library(apply)).
 :- use_module(library(pairs)).
 :- use_module(library(readutil)).
+:- use_module(library(solution_sequences)).
 :- use_module(library(clambda)).
 :- use_module(library(neck)).
 :- use_module(library(atomics_atom)).
@@ -120,7 +121,7 @@ variable_name('LC_MESSAGES').
 variable_name('LANG').
 
 language_t(Lang) :-
-    language_iso(_, _, _, _, Lang, _, _, _, _, _, _),
+    distinct(Lang, language_iso(_, _, _, _, Lang, _, _, _, _, _, _)),
     neck.
 
 /*
@@ -344,11 +345,13 @@ tabulate_i18n_records(M) :-
     gtabling(i18n_support:i18n_record(M, L, I, S),
              current_i18n_record(M, L, I, S)).
 
+/*
 valid_entry(Ref, M, Entry) :-
     Entry \= entry(_, _, _, _, _, [""]),
     ( M = user -> true
     ; Entry = entry(_, _, Ref, _, _, _)
     ).
+*/
 
 get_lang_file(PotFile, Lang, PoFile) :-
     atom_concat(PotBase, '.pot', PotFile),

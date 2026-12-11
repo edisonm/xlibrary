@@ -9,6 +9,8 @@
 
 :- use_module(library(i18n/i18n_op)).
 :- use_module(library(i18n/i18n_support)).
+:- use_module(library(clambda)).
+:- init_expansors.
 
 :- dynamic
     language/1,
