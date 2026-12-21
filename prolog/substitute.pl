@@ -47,8 +47,8 @@ substitute(Comp, Term1, Term) :-
     ( call(Comp, Term1, Subs)
     ->Term = Subs
     ; compound(Term1),
-      functor(Term1, F, A),
-      functor(Term,  F, A),
+      compound_name_arity(Term1, F, A),
+      compound_name_arity(Term,  F, A),
       substitute(1, Comp, Term1, Term),
       %% required to avoid construction of equivalent terms:
       Term1 \== Term
