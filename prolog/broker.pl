@@ -140,7 +140,6 @@ dump_server(Module, ImplService) -->
       (:- use_module(library(http/http_dispatch))),
       (:- use_module(library(http/websocket))),
       (:- use_module(library(broker_ws))),
-      (:- init_expansors),
       (:- http_handler(root(broker/Module),
                        http_upgrade_to_websocket(broker_ws(Module), []),
                        [spawn([])]))
