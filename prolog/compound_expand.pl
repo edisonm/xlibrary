@@ -83,6 +83,7 @@
 :- use_module(library(lists)).
 :- use_module(library(apply)).
 :- use_module(library(option)).
+:- use_module(library(context_values)).
 
 :- multifile
     system:term_expansion/4,
@@ -200,7 +201,8 @@ system:term_expansion(:- before(B), compound_expand:before(A, B)) :-
     '$current_source_module'(A).
 system:term_expansion(:- after( B), compound_expand:before(B, A)) :-
     '$current_source_module'(A).
-system:term_expansion((:- init_expansors), _) :-
+system:term_expansion((:- init_expansors), Term) :-
+    \+ current_context_value(skip_ie, true),
     '$current_source_module'(Source),
     dynamic(Source:'$module_expansors'/3),
     public(Source:'$module_expansors'/3),
@@ -212,4 +214,7 @@ system:term_expansion((:- init_expansors), _) :-
              '$append'(TH, TT, TL),
              assertz(Source:'$module_expansors'(Expansors, TL, TT))
            )),
-    fail.
+    compile_predicates(Source:['$module_expansors'/3]),
+    % Since this was called before the expansions where enabled, we need to call
+    % the expand_term/2 here, but skipping this predicate itself to avoid a loop
+    with_context_value(expand_term(:- init_expansors, Term), skip_ie, true).
