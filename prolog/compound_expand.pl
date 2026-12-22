@@ -57,7 +57,8 @@
    - Use   reexport(library(compound_expand))  in   order  for   this  to   work
      efficiently, otherwise you  will have to import compound_expand  on each of
      the dependent expansions,  but also you should avoid to  import this in the
-     user module.
+     user module.   Note that  to force  this, we  don't remove  the declaration
+     init_expansors/0, so you will get an undefine predicate error.
 
    - Expansions are not applied to the module where they are implemented, but to
      the modules that import them.  This  is a bit different from how expansions
@@ -199,7 +200,7 @@ system:term_expansion(:- before(B), compound_expand:before(A, B)) :-
     '$current_source_module'(A).
 system:term_expansion(:- after( B), compound_expand:before(B, A)) :-
     '$current_source_module'(A).
-system:term_expansion((:- init_expansors), []) :-
+system:term_expansion((:- init_expansors), _) :-
     '$current_source_module'(Source),
     dynamic(Source:'$module_expansors'/3),
     public(Source:'$module_expansors'/3),
@@ -210,4 +211,5 @@ system:term_expansion((:- init_expansors), []) :-
            ( collect_expansors(Expansors, Source, TH),
              '$append'(TH, TT, TL),
              assertz(Source:'$module_expansors'(Expansors, TL, TT))
-           )).
+           )),
+    fail.
