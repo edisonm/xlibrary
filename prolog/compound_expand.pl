@@ -177,6 +177,7 @@ no_more_expansions_after_init(Source) :-
     ; TN \= []
     ->print_message(warning, format("Missing :- init_expansors declaration, but expansors present: ~w", [TN]))
     ).
+
 system:term_expansion(end_of_file, _) :-
     '$current_source_module'(Source),
     module_property(Source, file(File)),
@@ -202,19 +203,16 @@ system:term_expansion(:- before(B), compound_expand:before(A, B)) :-
 system:term_expansion(:- after( B), compound_expand:before(B, A)) :-
     '$current_source_module'(A).
 system:term_expansion((:- init_expansors), Term) :-
-    \+ current_context_value(skip_ie, true),
     '$current_source_module'(Source),
     dynamic(Source:'$module_expansors'/3),
     public(Source:'$module_expansors'/3),
-    retractall(Source:'$module_expansors'(_, _, _)),
-    forall(member(Expansors,
-                  [[term_expansion/4, term_expansion/2],
-                   [goal_expansion/4, goal_expansion/2]]),
-           ( collect_expansors(Expansors, Source, TH),
-             '$append'(TH, TT, TL),
-             assertz(Source:'$module_expansors'(Expansors, TL, TT))
-           )),
-    compile_predicates(Source:['$module_expansors'/3]),
+    collect_expansors([term_expansion/4, term_expansion/2], Source, TH),
+    '$append'(TH, TT, TL),
+    assertz(Source:'$module_expansors'([term_expansion/4, term_expansion/2], TL, TT)),
+    collect_expansors([goal_expansion/4, goal_expansion/2], Source, GH),
+    '$append'(GH, GT, GL),
+    assertz(Source:'$module_expansors'([goal_expansion/4, goal_expansion/2], GL, GT)),
     % Since this was called before the expansions where enabled, we need to call
-    % the expand_term/2 here, but skipping this predicate itself to avoid a loop
-    with_context_value(expand_term(:- init_expansors, Term), skip_ie, true).
+    % the expand_term/2 here, but skipping this predicate itself to avoid a loop,
+    % that is why we call call_term_expansion/5 instead
+    '$expand':call_term_expansion(TH, (:- init_expansors), _, Term, _).
