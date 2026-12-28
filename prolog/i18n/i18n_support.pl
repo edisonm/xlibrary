@@ -38,6 +38,7 @@
             i18n_process_term/4,
             expand_i18n_term/4,
             i18n_record/4,
+            current_i18n_entries/5,
             current_i18n_record/4,
             i18n_entry/4,
             reference/2,
@@ -317,7 +318,7 @@ i18n_record(M, Lang, MsgId, MsgStr) :-
 :- table current_i18n_record/4.
 */
 
-current_i18n_record(M, Lang, MsgId, MsgStr) :-
+current_i18n_entries(M, Lang, PoFile, Codes, Entries) :-
     current_pot_file(M, PotFile),
     % reference(M, Ref),
     get_lang_file(PotFile, '??', PaFile),
@@ -326,7 +327,10 @@ current_i18n_record(M, Lang, MsgId, MsgStr) :-
     language_t(Lang),
     access_file(PoFile, read),
     read_file_to_codes(PoFile, Codes, []),
-    parse_po_entries(Entries, Codes, []),
+    parse_po_entries(Entries, Codes, []).
+
+current_i18n_record(M, Lang, MsgId, MsgStr) :-
+    current_i18n_entries(M, Lang, _, _, Entries),
     member(Entry, Entries),
     % valid_entry(Ref, M, Entry), % commented out since is almost always failing
     Entry = entry(_, _, _, _, MsgId, MsgStr).

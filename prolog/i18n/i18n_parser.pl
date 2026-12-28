@@ -89,8 +89,9 @@ parse_po_entry(entry(TranslatorComments, ExtractedComments,
         flag(Flag),
         msg("msgid", MsgId),
         msg("msgstr", MsgStr),
-        ( "\n" ->[] ; [] ),
         !.
+        % ( "\n" ->[] ; [] ),
+        % !.
 parse_po_entry(comment(Text)) -->
         comment(Text).
 parse_po_entry(nl) -->
