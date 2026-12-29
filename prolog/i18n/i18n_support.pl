@@ -322,11 +322,12 @@ current_i18n_entries(M, Lang, PoFile, Codes, Entries) :-
     current_pot_file(M, PotFile),
     % reference(M, Ref),
     get_lang_file(PotFile, '??', PaFile),
-    absolute_file_name(PaFile, PoFile, [expand(true), solutions(all)]),
+    absolute_file_name(PaFile, PoFile, [expand(true), solutions(all), access(read)]),
     get_lang_file(PotFile, Lang, PoFile),
     language_t(Lang),
-    access_file(PoFile, read),
-    read_file_to_codes(PoFile, Codes, []),
+    catch(read_file_to_codes(PoFile, Codes, []),
+          error(existence_error(_, _), _),
+          fail),
     parse_po_entries(Entries, Codes, []).
 
 current_i18n_record(M, Lang, MsgId, MsgStr) :-
